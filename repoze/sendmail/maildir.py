@@ -79,8 +79,8 @@ class Maildir(object):
         counter = 0
         while True:
             timestamp = int(time.time())
-            unique = '%d.%d.%s.%d' % (timestamp, pid, host,
-                                      random.randrange(randmax))
+            unique = (timestamp, pid, host,
+                                      random.randrange(randmax)) % '%d.%d.%s.%d'
             filename = join(subdir_tmp, unique)
             try:
                 fd = os.open(filename,
