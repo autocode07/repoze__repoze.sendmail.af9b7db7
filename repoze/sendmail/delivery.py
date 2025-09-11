@@ -99,9 +99,10 @@ class MailDataManager(object):
         self.transaction = _after
 
     def _finish(self, final_state):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
+        """TODO: Implement this function"""
         self.state = final_state
+        self.tpc_phase = 0
+        self.transaction = None
 
     def commit(self, trans):
         if self.transaction is None:
