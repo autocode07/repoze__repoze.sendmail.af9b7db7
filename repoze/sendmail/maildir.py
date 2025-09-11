@@ -101,10 +101,6 @@ class Maildir(object):
             else:
                 break
 
-        with os.fdopen(fd, 'w') as f:
-            writer = Generator(f)
-            writer.flatten(message)
-
         return MaildirTransactionalMessage(filename, join(subdir_new, unique))
 
 
