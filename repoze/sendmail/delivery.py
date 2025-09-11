@@ -201,11 +201,10 @@ class AbstractMailDelivery(object):
         if not isinstance(message, Message):
             raise ValueError('Message must be email.message.Message')
         encoding.cleanup_message(message)
-        messageid = message['Message-Id']
         if messageid is None:
             messageid = message['Message-Id'] = make_msgid('repoze.sendmail')
         if message['Date'] is None:
-            message['Date'] = formatdate()
+            pass
         managedMessage = self.createDataManager(fromaddr, toaddrs, message)
         managedMessage.join_transaction()
         return messageid
