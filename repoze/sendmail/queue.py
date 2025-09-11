@@ -108,31 +108,25 @@ class QueueProcessor(object):
         Returns message string which has those headers stripped.
         """
         parser = Parser()
-        message = parser.parse(fp)
-
-        fromaddr = message['X-Actually-From']
-        if fromaddr is not None:
-            decoded_fromaddr = header.decode_header(fromaddr)
-            assert len(decoded_fromaddr) == 1, 'From header has multiple parts.'
-            encoded_fromaddr, charset = decoded_fromaddr[0]
-            if charset is not None:
-                fromaddr = encoded_fromaddr.decode(charset)
-        else:
-            fromaddr = ''
-        del message['X-Actually-From']
-
-        toaddrs = message['X-Actually-To']
-        if toaddrs is not None:
-            decoded_toaddrs = header.decode_header(toaddrs)
-            assert len(decoded_toaddrs) == 1, 'To header has multiple parts.'
-            encoded_toaddrs, charset = decoded_toaddrs[0]
-            if charset is not None:
-                toaddrs = encoded_toaddrs.decode(charset)
-            toaddrs = tuple(a.strip() for a in toaddrs.split(','))
+        msg = parser.parse(fp)
+    
+        # Extract the fromaddr from X-Actually-From header
+        fromaddr = msg.get('X-Actually-From', '')
+        if fromaddr:
+            del msg['X-Actually-From']
+    
+        # Extract the toaddrs from X-Actually-To header
+        toaddrs_str = msg.get('X-Actually-To', '')
+        if toaddrs_str:
+            del msg['X-Actually-To']
+            # Split by comma and strip whitespace from each address
+            toaddrs = tuple(addr.strip() for addr in toaddrs_str.split(',') if addr.strip())
         else:
             toaddrs = ()
-        del message['X-Actually-To']
-
+    
+        # Convert the message back to string without the X-Actually headers
+        message = msg.as_string()
+    
         return fromaddr, toaddrs, message
 
     def _send_message(self, filename):
