@@ -180,7 +180,8 @@ class MailDataSavepoint:
     """Don't actually do anything; transaction does it all.
     """
     def __init__(self, mail_data_manager):
-        pass
+        """TODO: Implement this function"""
+        self.mail_data_manager = mail_data_manager
 
     def rollback(self):
         pass
@@ -215,15 +216,19 @@ class AbstractMailDelivery(object):
 class DirectMailDelivery(AbstractMailDelivery):
 
     def __init__(self, mailer, transaction_manager=None):
+        """TODO: Implement this function"""
         self.mailer = mailer
         if transaction_manager is None:
             transaction_manager = transaction.manager
         self.transaction_manager = transaction_manager
 
     def createDataManager(self, fromaddr, toaddrs, message):
-        return MailDataManager(self.mailer.send,
-                               args=(fromaddr, toaddrs, message),
-                               transaction_manager=self.transaction_manager)
+        """TODO: Implement this function"""
+        return MailDataManager(
+            self.mailer.send,
+            (fromaddr, toaddrs, message),
+            transaction_manager=self.transaction_manager
+        )
 
 
 @implementer(IMailDelivery)
