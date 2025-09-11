@@ -179,10 +179,13 @@ class MailDataManager(object):
 class MailDataSavepoint:
     """Don't actually do anything; transaction does it all.
     """
+
     def __init__(self, mail_data_manager):
-        pass
+        """TODO: Implement this function"""
+        self.mail_data_manager = mail_data_manager
 
     def rollback(self):
+        """TODO: Implement this function"""
         pass
 
 
