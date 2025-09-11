@@ -95,9 +95,9 @@ def encode_message(message,
     `Content-Disposition` header, have their values encoded properly
     while leaving the rest of the header to be handled without
     encoding.  Finally, all other header are left in `ascii` if
-    possible or encoded to `iso-8859-1` or `utf-8` as a whole.
+    possible or encoded to `latin_1` or `utf-8` as a whole.
 
-    The return is a byte string of the whole message.
+    The return is a bytest string of the whole message.
     """
     cleanup_message(message)
     return message.as_string().encode('ascii')
