@@ -121,7 +121,7 @@ class MailDataManager(object):
             self.onAbort()
 
     def sortKey(self):
-        return str(id(self))
+        return id(self)
 
     def savepoint(self):
         """Create a custom `MailDataSavepoint` object
