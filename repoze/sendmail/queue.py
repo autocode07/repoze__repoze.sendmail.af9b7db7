@@ -86,10 +86,9 @@ def boolean(s):
     s = str(s).lower()
     return s.startswith("t") or s.startswith("y") or s.startswith("1")
 
-def string_or_none(s):
-    if s == 'None':
-        return None
-    return s
+self.username = string_or_none(config.get(section, "username"))
+self.password = string_or_none(config.get(section, "password"))
+self.queue_path = string_or_none(config.get(section, "queue_path"))
 
 class QueueProcessor(object):
     log = logging.getLogger("QueueProcessor")
