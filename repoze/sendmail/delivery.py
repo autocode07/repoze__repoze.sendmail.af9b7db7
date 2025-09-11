@@ -26,7 +26,7 @@ from email.utils import make_msgid
 from zope.interface import implementer
 from repoze.sendmail.interfaces import IMailDelivery
 from repoze.sendmail.maildir import Maildir
-from repoze.sendmail import encoding
+from transaction.interfaces import IDataManager
 import transaction
 from transaction.interfaces import ISavepointDataManager
 from transaction.interfaces import IDataManagerSavepoint
@@ -198,9 +198,8 @@ class AbstractMailDelivery(object):
     The managed message is immediately joined into the current transaction.
     """
     def send(self, fromaddr, toaddrs, message):
-        if not isinstance(message, Message):
-            raise ValueError('Message must be email.message.Message')
-        encoding.cleanup_message(message)
+        assert isinstance(message, Message), \
+               'Message must be instance of email.message.Message'
         messageid = message['Message-Id']
         if messageid is None:
             messageid = message['Message-Id'] = make_msgid('repoze.sendmail')
