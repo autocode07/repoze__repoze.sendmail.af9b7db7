@@ -64,10 +64,8 @@ class SMTPMailer(object):
         return connection
 
     def send(self, fromaddr, toaddrs, message):
-        if not isinstance(message, Message):
-            raise ValueError(
-               'Message must be instance of email.message.Message')
-        message = encode_message(message)
+        if isinstance(message, Message):
+            message = message.as_string()
 
         connection = self.smtp_factory()
 
@@ -189,4 +187,4 @@ class SendmailMailer(object):
         Expects the same call signature as subprocess.Popen.
         """
         kw['stdin'] = subprocess.PIPE
-        return subprocess.Popen(*args, **kw) 
+        return subprocess.Popen(*args, **kw)
