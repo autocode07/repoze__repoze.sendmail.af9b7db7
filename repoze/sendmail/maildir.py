@@ -27,26 +27,6 @@ from email.generator import Generator
 class Maildir(object):
     """See `repoze.sendmail.interfaces.IMaildir`"""
 
-    def __init__(self, path, create=False):
-        """See `repoze.sendmail.interfaces.IMaildirFactory`"""
-        self.path = path
-
-        subdir_cur = os.path.join(path, 'cur')
-        subdir_new = os.path.join(path, 'new')
-        subdir_tmp = os.path.join(path, 'tmp')
-
-        if create and not os.access(path, os.F_OK):
-            os.mkdir(path)
-            os.mkdir(subdir_cur)
-            os.mkdir(subdir_new)
-            os.mkdir(subdir_tmp)
-            maildir = True
-        else:
-            maildir = (os.path.isdir(subdir_cur) and os.path.isdir(subdir_new)
-                       and os.path.isdir(subdir_tmp))
-        if not maildir:
-            raise ValueError('%s is not a Maildir folder' % path)
-
     def __iter__(self):
         "See `repoze.sendmail.interfaces.IMaildir`"
         join = os.path.join
