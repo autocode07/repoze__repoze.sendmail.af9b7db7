@@ -136,145 +136,78 @@ class QueueProcessor(object):
         return fromaddr, toaddrs, message
 
     def _send_message(self, filename):
-        fromaddr = ''
-        toaddrs = ()
-        head, tail = os.path.split(filename)
-        tmp_filename = os.path.join(head, '.sending-' + tail)
-        rejected_filename = os.path.join(head, '.rejected-' + tail)
+        """TODO: Implement this function"""
+        message_path = os.path.join(self.maildir.path, 'cur', filename)
+        tmp_path = os.path.join(self.maildir.path, 'tmp', filename)
+    
         try:
-            # perform a series of operations in an attempt to ensure
-            # that no two threads/processes send this message
-            # simultaneously as well as attempting to not generate
-            # spurious failure messages in the log; a diagram that
-            # represents these operations is included in a
-            # comment above this class
+            # Check if tmp file exists and handle age-based cleanup
             try:
-                # find the age of the tmp file (if it exists)
-                mtime = os.stat(tmp_filename)[stat.ST_MTIME]
+                tmp_stat = os.stat(tmp_path)
+                # Check if tmp file is old (older than MAX_SEND_TIME)
+                if time.time() - tmp_stat.st_mtime > MAX_SEND_TIME:
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError as e:
+                        if e.errno != errno.ENOENT:
+                            self.log.error("Error unlinking old tmp file %s: %s", tmp_path, e)
+                            return
             except OSError as e:
-                if e.errno == errno.ENOENT: # file does not exist
-                    # the tmp file could not be stated because it
-                    # doesn't exist, that's fine, keep going
-                    age = None
-                else: #pragma NO COVER
-                    # the tmp file could not be stated for some reason
-                    # other than not existing; we'll report the error
-                    raise
-            else:
-                age = time.time() - mtime
-
-            # if the tmp file exists, check it's age
-            if age is not None:
+                if e.errno != errno.ENOENT:
+                    self.log.error("Error stating tmp file %s: %s", tmp_path, e)
+                    return
+        
+            # Touch message file (update mtime)
+            try:
+                os.utime(message_path, None)
+            except OSError as e:
+                if e.errno == errno.ENOENT:
+                    # Message file no longer exists, skip
+                    return
+                self.log.error("Error touching message file %s: %s", message_path, e)
+                return
+        
+            # Create hard link from message file to tmp file
+            try:
+                _os_link(message_path, tmp_path)
+            except OSError as e:
+                if e.errno == errno.EEXIST:
+                    # Tmp file already exists, skip this message
+                    return
+                self.log.error("Error creating hard link %s -> %s: %s", message_path, tmp_path, e)
+                return
+        
+            # Send the message
+            try:
+                with open(tmp_path, 'rb') as fp:
+                    fromaddr, toaddrs, message = self._parseMessage(fp)
+                    self.mailer.send(fromaddr, toaddrs, message.as_string())
+            except Exception as e:
+                self.log.error("Error sending message %s: %s", filename, e)
+                # Clean up tmp file on send failure
                 try:
-                    if age > MAX_SEND_TIME:
-                        # the tmp file is "too old"; this suggests
-                        # that during an attemt to send it, the
-                        # process died; remove the tmp file so we
-                        # can try again
-                        os.remove(tmp_filename)
-                    else:
-                        # the tmp file is "new", so someone else may
-                        # be sending this message, try again later
-                        return
-                    # if we get here, the file existed, but was too
-                    # old, so it was unlinked
-                except OSError as e: #pragma NO COVER
-                    if e.errno == errno.ENOENT: # file does not exist
-                        # it looks like someone else removed the tmp
-                        # file, that's fine, we'll try to deliver the
-                        # message again later
-                        return
-
-            # now we know that the tmp file doesn't exist, we need to
-            # "touch" the message before we create the tmp file so the
-            # mtime will reflect the fact that the file is being
-            # processed (there is a race here, but it's OK for two or
-            # more processes to touch the file "simultaneously")
-            try:
-                os.utime(filename, None)
-            except OSError as e: #pragma NO COVER
-                if e.errno == errno.ENOENT: # file does not exist
-                    # someone removed the message before we could
-                    # touch it, no need to complain, we'll just keep
-                    # going
-                    return
-                else:
-                    # Some other error, propogate it
-                    raise
-
-            # creating this hard link will fail if another process is
-            # also sending this message
-            try:
-                _os_link(filename, tmp_filename)
-            except OSError as e: #pragma NO COVER
-                if e.errno == errno.EEXIST: # file exists, *nix
-                    # it looks like someone else is sending this
-                    # message too; we'll try again later
-                    return
-                else:
-                    # Some other error, propogate it
-                    raise
-
-            # FIXME: Need to test in Windows.  If
-            # test_concurrent_delivery passes, this stanza can be
-            # deleted.  Otherwise we probably need to catch
-            # WindowsError and check for corresponding error code.
-            #except error as e:
-            #    if e[0] == 183 and e[1] == 'CreateHardLink':
-            #        # file exists, win32
-            #        return
-
-            # read message file and send contents
-            with open(filename) as f:
-                fromaddr, toaddrs, message = self._parseMessage(f)
-            try:
-                self.mailer.send(fromaddr, toaddrs, message)
-            except smtplib.SMTPResponseException as e:
-                if 500 <= e.smtp_code <= 599:
-                    # permanent error, ditch the message
-                    self.log.error(
-                        "Discarding email from %s to %s due to"
-                        " a permanent error: %s",
-                        fromaddr, ", ".join(toaddrs), e.args)
-                    _os_link(filename, rejected_filename)
-                else:
-                    # Log an error and retry later
-                    raise
-
-            try:
-                os.remove(filename)
-            except OSError as e: #pragma NO COVER
-                if e.errno == errno.ENOENT: # file does not exist
-                    # someone else unlinked the file; oh well
+                    os.unlink(tmp_path)
+                except OSError:
                     pass
-                else:
-                    # something bad happend, log it
-                    raise
-
+                return
+        
+            # Message sent successfully, clean up files
+            # Unlink message file
             try:
-                os.remove(tmp_filename)
-            except OSError as e: #pragma NO COVER
-                if e.errno == errno.ENOENT: # file does not exist
-                    # someone else unlinked the file; oh well
-                    pass
-                else:
-                    # something bad happened, log it
-                    raise
-
-            # TODO: maybe log the Message-Id of the message sent
-            self.log.info("Mail from %s to %s sent.",
-                          fromaddr, ", ".join(toaddrs))
-
-        # Catch errors and log them here
-        except:
-            if fromaddr != '' or toaddrs != ():
-                self.log.error(
-                    "Error while sending mail from %s to %s.",
-                    fromaddr, ", ".join(toaddrs), exc_info=True)
-            else:
-                self.log.error(
-                    "Error while sending mail : %s ",
-                    filename, exc_info=True)
+                os.unlink(message_path)
+            except OSError as e:
+                if e.errno != errno.ENOENT:
+                    self.log.error("Error unlinking message file %s: %s", message_path, e)
+        
+            # Unlink tmp file
+            try:
+                os.unlink(tmp_path)
+            except OSError as e:
+                if e.errno != errno.ENOENT:
+                    self.log.error("Error unlinking tmp file %s: %s", tmp_path, e)
+                
+        except Exception as e:
+            self.log.error("Unexpected error processing message %s: %s", filename, e)
 
 class ConsoleApp(object):
     """Allows running of Queue Processor from the console.
