@@ -50,7 +50,7 @@ class MailDataManagerState(object):
 
 
 @implementer(ISavepointDataManager)
-class MailDataManager(object):
+class MailDataManager():
     """When creating a MailDataManager, we expect to :
         1. NOT be in a transaction on creation
         2. DO be joined into a transaction afterwards
