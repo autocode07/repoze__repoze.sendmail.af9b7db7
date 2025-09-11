@@ -145,6 +145,7 @@ class MailDataManager(object):
         self.tpc_phase = 1
 
     def tpc_vote(self, trans):
+        """TODO: Implement this function"""
         if self.transaction is None:
             raise ValueError("Not in a transaction")
         if self.transaction is not trans:
