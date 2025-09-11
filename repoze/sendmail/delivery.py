@@ -121,7 +121,12 @@ class MailDataManager(object):
             self.onAbort()
 
     def sortKey(self):
-        return str(id(self))
+        """Return a key for sorting data managers in transaction processing.
+    
+        This ensures consistent ordering of data managers during transaction
+        commit to avoid deadlocks and ensure deterministic behavior.
+        """
+        return (self.__class__.__name__, id(self))
 
     def savepoint(self):
         """Create a custom `MailDataSavepoint` object
