@@ -61,14 +61,12 @@ class MailDataManager(object):
 
             self.callable(*self.args)
     """
-    def __init__(self, callable, args=(), onAbort=None,
-                 transaction_manager=None):
+    def __init__(self, callable, args=(), onAbort=None):
         self.callable = callable
         self.args = args
         self.onAbort = onAbort
-        if transaction_manager is None:
-            transaction_manager = transaction.manager
-        self.transaction_manager = transaction_manager
+        # Use the default thread transaction manager.
+        self.transaction_manager = transaction.manager
         self.transaction = None
         self.state = MailDataManagerState.INIT
         self.tpc_phase = 0
