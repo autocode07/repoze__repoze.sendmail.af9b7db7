@@ -1,4 +1,5 @@
 from __future__ import with_statement
+import ConfigParser
 import errno
 import logging
 import os
@@ -151,7 +152,7 @@ class QueueProcessor(object):
             try:
                 # find the age of the tmp file (if it exists)
                 mtime = os.stat(tmp_filename)[stat.ST_MTIME]
-            except OSError as e:
+            except OSError, e:
                 if e.errno == errno.ENOENT: # file does not exist
                     # the tmp file could not be stated because it
                     # doesn't exist, that's fine, keep going
@@ -178,7 +179,7 @@ class QueueProcessor(object):
                         return
                     # if we get here, the file existed, but was too
                     # old, so it was unlinked
-                except OSError as e: #pragma NO COVER
+                except OSError, e: #pragma NO COVER
                     if e.errno == errno.ENOENT: # file does not exist
                         # it looks like someone else removed the tmp
                         # file, that's fine, we'll try to deliver the
@@ -192,7 +193,7 @@ class QueueProcessor(object):
             # more processes to touch the file "simultaneously")
             try:
                 os.utime(filename, None)
-            except OSError as e: #pragma NO COVER
+            except OSError, e: #pragma NO COVER
                 if e.errno == errno.ENOENT: # file does not exist
                     # someone removed the message before we could
                     # touch it, no need to complain, we'll just keep
@@ -206,7 +207,7 @@ class QueueProcessor(object):
             # also sending this message
             try:
                 _os_link(filename, tmp_filename)
-            except OSError as e: #pragma NO COVER
+            except OSError, e: #pragma NO COVER
                 if e.errno == errno.EEXIST: # file exists, *nix
                     # it looks like someone else is sending this
                     # message too; we'll try again later
@@ -219,23 +220,22 @@ class QueueProcessor(object):
             # test_concurrent_delivery passes, this stanza can be
             # deleted.  Otherwise we probably need to catch
             # WindowsError and check for corresponding error code.
-            #except error as e:
+            #except error, e:
             #    if e[0] == 183 and e[1] == 'CreateHardLink':
             #        # file exists, win32
             #        return
 
             # read message file and send contents
-            with open(filename) as f:
-                fromaddr, toaddrs, message = self._parseMessage(f)
+            fromaddr, toaddrs, message = self._parseMessage(open(filename))
             try:
                 self.mailer.send(fromaddr, toaddrs, message)
-            except smtplib.SMTPResponseException as e:
+            except smtplib.SMTPResponseException, e:
                 if 500 <= e.smtp_code <= 599:
                     # permanent error, ditch the message
                     self.log.error(
                         "Discarding email from %s to %s due to"
                         " a permanent error: %s",
-                        fromaddr, ", ".join(toaddrs), e.args)
+                        fromaddr, ", ".join(toaddrs), str(e))
                     _os_link(filename, rejected_filename)
                 else:
                     # Log an error and retry later
@@ -243,7 +243,7 @@ class QueueProcessor(object):
 
             try:
                 os.remove(filename)
-            except OSError as e: #pragma NO COVER
+            except OSError, e: #pragma NO COVER
                 if e.errno == errno.ENOENT: # file does not exist
                     # someone else unlinked the file; oh well
                     pass
@@ -253,7 +253,7 @@ class QueueProcessor(object):
 
             try:
                 os.remove(tmp_filename)
-            except OSError as e: #pragma NO COVER
+            except OSError, e: #pragma NO COVER
                 if e.errno == errno.ENOENT: # file does not exist
                     # someone else unlinked the file; oh well
                     pass
@@ -409,11 +409,12 @@ class ConsoleApp(object):
 
         if ((self.username or self.password)
             and not (self.username and self.password)):
-            _log_error("Must use username and password together.")
+            print >>sys.stderr, "Must use username and password together."
             self._error = True
 
         if self.force_tls and self.no_tls:
-            _log_error("--force-tls and --no-tls are mutually exclusive.")
+            print >>sys.stderr, \
+                  "--force-tls and --no-tls are mutually exclusive."
             self._error = True
 
     def _load_config(self, path=None):
@@ -439,7 +440,7 @@ class ConsoleApp(object):
             "ssl",
         ]
         defaults = dict([(name, str(getattr(self, name))) for name in names])
-        config = ConfigParser(defaults)
+        config = ConfigParser.ConfigParser(defaults)
         config.read(path)
 
         self.hostname = config.get(section, "hostname")
@@ -454,7 +455,7 @@ class ConsoleApp(object):
 
 
     def _error_usage(self):
-        _log_error(self._usage % {"script_name": self.script_name})
+        print >>sys.stderr, self._usage % {"script_name": self.script_name,}
         self._error = True
 
 def run_console(argv=sys.argv): #pragma NO COVERAGE

@@ -18,12 +18,11 @@ This module contains various implementations of Mail Deliveries.
 """
 
 from email.message import Message
-from email.header import Header
 from email.parser import Parser
 from email.utils import formatdate
 from email.utils import make_msgid
 
-from zope.interface import implementer
+from zope.interface import implements
 from repoze.sendmail.interfaces import IMailDelivery
 from repoze.sendmail.maildir import Maildir
 from repoze.sendmail import encoding
@@ -211,8 +210,8 @@ class AbstractMailDelivery(object):
         return messageid
 
 
-@implementer(IMailDelivery)
 class DirectMailDelivery(AbstractMailDelivery):
+    implements(IMailDelivery)
 
     def __init__(self, mailer, transaction_manager=None):
         self.mailer = mailer
@@ -226,8 +225,8 @@ class DirectMailDelivery(AbstractMailDelivery):
                                transaction_manager=self.transaction_manager)
 
 
-@implementer(IMailDelivery)
 class QueuedMailDelivery(AbstractMailDelivery):
+    implements(IMailDelivery)
 
     queuePath = property(lambda self: self._queuePath)
     processor_thread = None
@@ -240,8 +239,8 @@ class QueuedMailDelivery(AbstractMailDelivery):
 
     def createDataManager(self, fromaddr, toaddrs, message):
         message = copy_message(message)
-        message['X-Actually-From'] = Header(fromaddr, 'utf-8')
-        message['X-Actually-To'] = Header(','.join(toaddrs), 'utf-8')
+        message['X-Actually-From'] = fromaddr
+        message['X-Actually-To'] = ','.join(toaddrs)
         maildir = Maildir(self.queuePath, True)
         tx_message = maildir.add(message)
         return MailDataManager(tx_message.commit, onAbort=tx_message.abort,

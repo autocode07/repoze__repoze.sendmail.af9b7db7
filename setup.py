@@ -18,7 +18,7 @@ testing_extras = ['nose', 'coverage']
 docs_extras = ['Sphinx', 'repoze.sphinx.autointerface']
 
 requires = ['setuptools',
-            'zope.interface>=3.6.0',
+            'zope.interface',
             'transaction']
 
 here = os.path.abspath(os.path.dirname(__file__))
