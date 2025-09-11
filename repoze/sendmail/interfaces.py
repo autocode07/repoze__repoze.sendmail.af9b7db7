@@ -70,6 +70,7 @@ class IMailDelivery(Interface):
 class IMailer(Interface):
     """Handles synchronous mail delivery.
     """
+
     def send(fromaddr, toaddrs, message):
         """Send an email message.
 
@@ -83,3 +84,5 @@ class IMailer(Interface):
 
         Messages are sent immediatelly.
         """
+        """TODO: Implement this function"""
+        pass
