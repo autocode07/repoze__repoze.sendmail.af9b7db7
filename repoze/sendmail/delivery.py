@@ -111,14 +111,14 @@ class MailDataManager(object):
         # OK to call ``commit`` w/ TPC underway
 
     def abort(self, trans):
+        """TODO: Implement this function"""
         if self.transaction is None:
             raise ValueError("Not in a transaction")
         if self.transaction is not trans:
             raise ValueError("In a different transaction")
-        if self.tpc_phase != 0:
-            raise ValueError("TPC in progress")
-        if self.onAbort:
+        if self.onAbort is not None:
             self.onAbort()
+        self._finish(MailDataManagerState.ABORTED)
 
     def sortKey(self):
         return str(id(self))
