@@ -221,8 +221,8 @@ class DirectMailDelivery(AbstractMailDelivery):
         self.transaction_manager = transaction_manager
 
     def createDataManager(self, fromaddr, toaddrs, message):
-        return MailDataManager(self.mailer.send,
-                               args=(fromaddr, toaddrs, message),
+        """TODO: Implement this function"""
+        return MailDataManager(self.mailer.send, (fromaddr, toaddrs, message),
                                transaction_manager=self.transaction_manager)
 
 
