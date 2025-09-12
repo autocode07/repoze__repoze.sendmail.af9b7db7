@@ -151,6 +151,7 @@ class QueueProcessor(object):
             try:
                 # find the age of the tmp file (if it exists)
                 mtime = os.stat(tmp_filename)[stat.ST_MTIME]
+                age = time.time() - mtime
             except OSError as e:
                 if e.errno == errno.ENOENT: # file does not exist
                     # the tmp file could not be stated because it

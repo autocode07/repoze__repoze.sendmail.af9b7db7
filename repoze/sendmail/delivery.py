@@ -21,7 +21,6 @@ from email.message import Message
 from email.header import Header
 from email.parser import Parser
 from email.utils import formatdate
-from email.utils import make_msgid
 
 from zope.interface import implementer
 from repoze.sendmail.interfaces import IMailDelivery
@@ -50,7 +49,7 @@ class MailDataManagerState(object):
 
 
 @implementer(ISavepointDataManager)
-class MailDataManager(object):
+class MailDataManager():
     """When creating a MailDataManager, we expect to :
         1. NOT be in a transaction on creation
         2. DO be joined into a transaction afterwards
@@ -197,13 +196,25 @@ class AbstractMailDelivery(object):
 
     The managed message is immediately joined into the current transaction.
     """
+    def newMessageId(self):
+        """Generates a new message ID according to RFC 2822 rules"""
+        from time import strftime
+        import os
+        from random import randrange
+        from socket import gethostname
+        randmax = 0x7fffffff
+        left_part = '%s.%d.%d' % (strftime('%Y%m%d%H%M%S'),
+                                  os.getpid(),
+                                  randrange(0, randmax))
+        return "%s@%s" % (left_part, gethostname())
+
     def send(self, fromaddr, toaddrs, message):
         if not isinstance(message, Message):
             raise ValueError('Message must be email.message.Message')
         encoding.cleanup_message(message)
         messageid = message['Message-Id']
         if messageid is None:
-            messageid = message['Message-Id'] = make_msgid('repoze.sendmail')
+            messageid = message['Message-Id:'] = self.newMessageId()
         if message['Date'] is None:
             message['Date'] = formatdate()
         managedMessage = self.createDataManager(fromaddr, toaddrs, message)
