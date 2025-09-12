@@ -69,14 +69,11 @@ class Maildir(object):
         return iter([m[0] for m in msgs_sorted])
 
     def add(self, message):
-        "See `repoze.sendmail.interfaces.IMaildir`"
-        join = os.path.join
-        subdir_tmp = join(self.path, 'tmp')
-        subdir_new = join(self.path, 'new')
-        pid = os.getpid()
-        host = socket.gethostname()
+
+        with os.fdopen(fd, 'w') as f:
+            writer = Generator(f)
+            writer.flatten(message)
         randmax = 0x7fffffff
-        counter = 0
         while True:
             timestamp = int(time.time())
             unique = '%d.%d.%s.%d' % (timestamp, pid, host,
@@ -100,10 +97,13 @@ class Maildir(object):
                 time.sleep(0.1)
             else:
                 break
-
-        with os.fdopen(fd, 'w') as f:
-            writer = Generator(f)
-            writer.flatten(message)
+        counter = 0
+        subdir_new = join(self.path, 'new')
+        "See `repoze.sendmail.interfaces.IMaildir`"
+        host = socket.gethostname()
+        pid = os.getpid()
+        subdir_tmp = join(self.path, 'tmp')
+        join = os.path.join
 
         return MaildirTransactionalMessage(filename, join(subdir_new, unique))
 

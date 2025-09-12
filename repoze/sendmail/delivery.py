@@ -61,17 +61,6 @@ class MailDataManager(object):
 
             self.callable(*self.args)
     """
-    def __init__(self, callable, args=(), onAbort=None,
-                 transaction_manager=None):
-        self.callable = callable
-        self.args = args
-        self.onAbort = onAbort
-        if transaction_manager is None:
-            transaction_manager = transaction.manager
-        self.transaction_manager = transaction_manager
-        self.transaction = None
-        self.state = MailDataManagerState.INIT
-        self.tpc_phase = 0
 
     def join_transaction(self, trans=None):
         """Join the object into a transaction.
@@ -98,31 +87,6 @@ class MailDataManager(object):
 
         self.transaction = _after
 
-    def _finish(self, final_state):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        self.state = final_state
-
-    def commit(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        # OK to call ``commit`` w/ TPC underway
-
-    def abort(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase != 0:
-            raise ValueError("TPC in progress")
-        if self.onAbort:
-            self.onAbort()
-
-    def sortKey(self):
-        return str(id(self))
-
     def savepoint(self):
         """Create a custom `MailDataSavepoint` object
 
@@ -132,36 +96,6 @@ class MailDataManager(object):
         if self.transaction is None:
             raise ValueError("Not in a transaction")
         return MailDataSavepoint(self)
-
-    def tpc_begin(self, trans, subtransaction=False):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase != 0:
-            raise ValueError("TPC in progress")
-        if subtransaction:
-            raise ValueError("Subtransactions not supported")
-        self.tpc_phase = 1
-
-    def tpc_vote(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase != 1:
-            raise ValueError("TPC phase error: %d" % self.tpc_phase)
-        self.tpc_phase = 2
-
-    def tpc_finish(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase != 2:
-            raise ValueError("TPC phase error: %d" % self.tpc_phase)
-        self.callable(*self.args)
-        self._finish(MailDataManagerState.TPC_FINISHED)
 
     def tpc_abort(self, trans):
         if self.transaction is None:
@@ -173,6 +107,72 @@ class MailDataManager(object):
         if self.state is MailDataManagerState.TPC_FINISHED:
             raise ValueError("TPC already finished")
         self._finish(MailDataManagerState.TPC_ABORTED)
+
+    def tpc_finish(self, trans):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        if self.transaction is not trans:
+            raise ValueError("In a different transaction")
+        if self.tpc_phase != 2:
+            raise ValueError("TPC phase error: %d" % self.tpc_phase)
+        self.callable(*self.args)
+        self._finish(MailDataManagerState.TPC_FINISHED)
+
+    def tpc_vote(self, trans):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        if self.transaction is not trans:
+            raise ValueError("In a different transaction")
+        if self.tpc_phase != 1:
+            raise ValueError("TPC phase error: %d" % self.tpc_phase)
+        self.tpc_phase = 2
+
+    def sortKey(self):
+        return str(id(self))
+
+    def commit(self, trans):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        if self.transaction is not trans:
+            raise ValueError("In a different transaction")
+        # OK to call ``commit`` w/ TPC underway
+
+    def tpc_begin(self, trans, subtransaction=False):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        if self.transaction is not trans:
+            raise ValueError("In a different transaction")
+        if self.tpc_phase != 0:
+            raise ValueError("TPC in progress")
+        if subtransaction:
+            raise ValueError("Subtransactions not supported")
+        self.tpc_phase = 1
+    def __init__(self, callable, args=(), onAbort=None,
+                 transaction_manager=None):
+        self.callable = callable
+        self.args = args
+        self.onAbort = onAbort
+        if transaction_manager is None:
+            transaction_manager = transaction.manager
+        self.transaction_manager = transaction_manager
+        self.transaction = None
+        self.state = MailDataManagerState.INIT
+        self.tpc_phase = 0
+
+    def abort(self, trans):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        if self.transaction is not trans:
+            raise ValueError("In a different transaction")
+        if self.tpc_phase != 0:
+            raise ValueError("TPC in progress")
+        if self.onAbort:
+            self.onAbort()
+
+    def _finish(self, final_state):
+        if self.transaction is None:
+            raise ValueError("Not in a transaction")
+        self.state = final_state
 
 
 @implementer(IDataManagerSavepoint)
