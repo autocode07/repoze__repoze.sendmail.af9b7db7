@@ -99,7 +99,8 @@ class QueueProcessor(object):
         self.maildir = Maildir(queue_path, create=True)
 
     def send_messages(self):
-        for filename in self.maildir:
+        """TODO: Implement this function"""
+        for filename in self.maildir.listdir():
             self._send_message(filename)
 
     def _parseMessage(self, fp):
