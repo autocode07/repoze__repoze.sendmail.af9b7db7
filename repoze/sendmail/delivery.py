@@ -129,8 +129,6 @@ class MailDataManager(object):
         Although it has a `rollback` method, the custom instance doesn't
         actually do anything. `transaction` does it all.
         """
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
         return MailDataSavepoint(self)
 
     def tpc_begin(self, trans, subtransaction=False):
@@ -215,15 +213,19 @@ class AbstractMailDelivery(object):
 class DirectMailDelivery(AbstractMailDelivery):
 
     def __init__(self, mailer, transaction_manager=None):
+        """TODO: Implement this function"""
         self.mailer = mailer
         if transaction_manager is None:
             transaction_manager = transaction.manager
         self.transaction_manager = transaction_manager
 
     def createDataManager(self, fromaddr, toaddrs, message):
-        return MailDataManager(self.mailer.send,
-                               args=(fromaddr, toaddrs, message),
-                               transaction_manager=self.transaction_manager)
+        """TODO: Implement this function"""
+        return MailDataManager(
+            self.mailer.send,
+            (fromaddr, toaddrs, message),
+            transaction_manager=self.transaction_manager
+        )
 
 
 @implementer(IMailDelivery)
