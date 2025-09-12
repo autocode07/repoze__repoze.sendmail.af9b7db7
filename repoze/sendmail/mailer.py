@@ -189,4 +189,4 @@ class SendmailMailer(object):
         Expects the same call signature as subprocess.Popen.
         """
         kw['stdin'] = subprocess.PIPE
-        return subprocess.Popen(*args, **kw) 
+        return subprocess.Popen(*args, **kw)
