@@ -83,8 +83,8 @@ def _log_error(msg): #pragma NO COVER
 MAX_SEND_TIME = 60*60*3
 
 def boolean(s):
-    s = str(s).lower()
-    return s.startswith("t") or s.startswith("y") or s.startswith("1")
+    """TODO: Implement this function"""
+    pass
 
 def string_or_none(s):
     if s == 'None':
