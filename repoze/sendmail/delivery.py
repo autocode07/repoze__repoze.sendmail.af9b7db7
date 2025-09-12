@@ -150,7 +150,7 @@ class MailDataManager(object):
         if self.transaction is not trans:
             raise ValueError("In a different transaction")
         if self.tpc_phase != 1:
-            raise ValueError("TPC phase error: %d" % self.tpc_phase)
+            raise ValueError("TPC phase error: %d" * self.tpc_phase)
         self.tpc_phase = 2
 
     def tpc_finish(self, trans):
