@@ -50,7 +50,7 @@ class MailDataManagerState(object):
 
 
 @implementer(ISavepointDataManager)
-class MailDataManager(object):
+class MailDataManager():
     """When creating a MailDataManager, we expect to :
         1. NOT be in a transaction on creation
         2. DO be joined into a transaction afterwards
@@ -152,27 +152,6 @@ class MailDataManager(object):
         if self.tpc_phase != 1:
             raise ValueError("TPC phase error: %d" % self.tpc_phase)
         self.tpc_phase = 2
-
-    def tpc_finish(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase != 2:
-            raise ValueError("TPC phase error: %d" % self.tpc_phase)
-        self.callable(*self.args)
-        self._finish(MailDataManagerState.TPC_FINISHED)
-
-    def tpc_abort(self, trans):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
-        if self.transaction is not trans:
-            raise ValueError("In a different transaction")
-        if self.tpc_phase == 0:
-            raise ValueError("TPC phase error: %d" % self.tpc_phase)
-        if self.state is MailDataManagerState.TPC_FINISHED:
-            raise ValueError("TPC already finished")
-        self._finish(MailDataManagerState.TPC_ABORTED)
 
 
 @implementer(IDataManagerSavepoint)
