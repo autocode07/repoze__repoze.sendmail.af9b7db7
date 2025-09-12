@@ -99,9 +99,10 @@ class MailDataManager(object):
         self.transaction = _after
 
     def _finish(self, final_state):
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
+        """TODO: Implement this function"""
         self.state = final_state
+        self.tpc_phase = 0
+        self.transaction = None
 
     def commit(self, trans):
         if self.transaction is None:
@@ -179,10 +180,13 @@ class MailDataManager(object):
 class MailDataSavepoint:
     """Don't actually do anything; transaction does it all.
     """
+
     def __init__(self, mail_data_manager):
-        pass
+        """TODO: Implement this function"""
+        self.mail_data_manager = mail_data_manager
 
     def rollback(self):
+        """TODO: Implement this function"""
         pass
 
 
@@ -215,15 +219,19 @@ class AbstractMailDelivery(object):
 class DirectMailDelivery(AbstractMailDelivery):
 
     def __init__(self, mailer, transaction_manager=None):
+        """TODO: Implement this function"""
         self.mailer = mailer
         if transaction_manager is None:
             transaction_manager = transaction.manager
         self.transaction_manager = transaction_manager
 
     def createDataManager(self, fromaddr, toaddrs, message):
-        return MailDataManager(self.mailer.send,
-                               args=(fromaddr, toaddrs, message),
-                               transaction_manager=self.transaction_manager)
+        """TODO: Implement this function"""
+        return MailDataManager(
+            self.mailer.send,
+            (fromaddr, toaddrs, message),
+            transaction_manager=self.transaction_manager
+        )
 
 
 @implementer(IMailDelivery)
