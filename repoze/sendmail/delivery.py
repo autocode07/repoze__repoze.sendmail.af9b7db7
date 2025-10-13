@@ -80,23 +80,17 @@ class MailDataManager(object):
 
         Raise an error if the object is already in a different transaction.
         """
-        _before = self.transaction
-
-        if trans is not None:
-            _after = trans
-        else:
-            _after = self.transaction_manager.get()
-
-        if _before is not None and _before is not _after:
-            if self in _before._resources:
-                raise ValueError("Item is in the former transaction. "
-                        "It must be removed before it can be added "
-                        "to a new transaction")
-
-        if self not in _after._resources:
-            _after.join(self)
-
-        self.transaction = _after
+        if trans is None:
+            trans = self.transaction_manager.get()
+    
+        if self.transaction is not None and self.transaction is not trans:
+            raise ValueError("Already in a different transaction")
+    
+        if self.transaction is None:
+            trans.join(self)
+            self.transaction = trans
+            self.state = MailDataManagerState.NO_WORK
+            self.tpc_phase = 0
 
     def _finish(self, final_state):
         if self.transaction is None:
