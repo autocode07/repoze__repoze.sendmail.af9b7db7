@@ -109,6 +109,8 @@ class MailDataManager(object):
         if self.transaction is not trans:
             raise ValueError("In a different transaction")
         # OK to call ``commit`` w/ TPC underway
+        self.state = MailDataManagerState.COMMITTED
+        # OK to call ``commit`` w/ TPC underway
 
     def abort(self, trans):
         if self.transaction is None:
