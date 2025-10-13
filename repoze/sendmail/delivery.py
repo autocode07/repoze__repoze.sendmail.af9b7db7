@@ -129,8 +129,6 @@ class MailDataManager(object):
         Although it has a `rollback` method, the custom instance doesn't
         actually do anything. `transaction` does it all.
         """
-        if self.transaction is None:
-            raise ValueError("Not in a transaction")
         return MailDataSavepoint(self)
 
     def tpc_begin(self, trans, subtransaction=False):
