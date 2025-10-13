@@ -218,7 +218,6 @@ class DirectMailDelivery(AbstractMailDelivery):
         self.mailer = mailer
         if transaction_manager is None:
             transaction_manager = transaction.manager
-        self.transaction_manager = transaction_manager
 
     def createDataManager(self, fromaddr, toaddrs, message):
         return MailDataManager(self.mailer.send,
