@@ -126,8 +126,6 @@ class QueueProcessor(object):
             decoded_toaddrs = header.decode_header(toaddrs)
             assert len(decoded_toaddrs) == 1, 'To header has multiple parts.'
             encoded_toaddrs, charset = decoded_toaddrs[0]
-            if charset is not None:
-                toaddrs = encoded_toaddrs.decode(charset)
             toaddrs = tuple(a.strip() for a in toaddrs.split(','))
         else:
             toaddrs = ()
